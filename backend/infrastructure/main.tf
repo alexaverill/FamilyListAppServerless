@@ -75,6 +75,14 @@ module "get_event" {
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
   handler_path = "getEvent.handler"
 }
+module "update_event" {
+  source = "./lambda_module"
+  source_path =  "../${path.module}/src/updateEvent/dist"
+  output_path = "${path.module}/updateEvent.zip"
+  lambda_name = "update-event"
+  lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
+  handler_path = "updateEvent.handler"
+}
 module "get_events" {
   source = "./lambda_module"
   source_path =  "../${path.module}/src/getEvents/dist"
@@ -389,6 +397,21 @@ module "create_events_api" {
   method="POST"
   lambda_arn = module.create_event.invoke_arn
   lambda_function_name = module.create_event.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "update_event_api" {
+  permission_name = "update-event"
+  source = "./api_endpoint_module"
+  gateway_id=aws_apigatewayv2_api.familylistapp_gateway.id
+  route="update-event"
+  method="POST"
+  lambda_arn = module.update_event.invoke_arn
+  lambda_function_name = module.update_event.lambda_function_name
   region = var.region
   account_id = local.account_id
   auth_type = "JWT"

@@ -25,7 +25,7 @@ export const handler: Handler = async (event, context) => {
     return unmarshall(item);
   });
   let activeEvents = events.filter((event) => event.active === "true");
-  if (event.pathParameters.proxy) {
+  if (event.pathParameters?.proxy) {
     //filter by userId
     var userId = event.pathParameters.proxy;
     let filteredEvents: unknown = activeEvents.filter((event) => {

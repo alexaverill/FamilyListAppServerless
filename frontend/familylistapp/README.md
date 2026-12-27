@@ -1,70 +1,56 @@
-# Getting Started with Create React App
+# Family List App (SvelteKit)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+This is the SvelteKit conversion of the previous Create React App frontend.
 
-## Available Scripts
+## Getting Started
 
-In the project directory, you can run:
+```bash
+npm install
+npm run dev
+```
 
-### `npm start`
+Open [http://localhost:5173](http://localhost:5173) to view it in your browser.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Environment variables
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+SvelteKit exposes client-side variables with the `PUBLIC_` prefix. Rename the old
+CRA variables in your `.env` / deployment environment:
 
-### `npm test`
+| React (CRA)             | SvelteKit               |
+| ----------------------- | ----------------------- |
+| `REACT_APP_API_URL`      | `PUBLIC_API_URL`        |
+| `REACT_APP_USERPOOL_ID`  | `PUBLIC_USERPOOL_ID`    |
+| `REACT_APP_POOL_CLIENT_ID` | `PUBLIC_POOL_CLIENT_ID` |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+See `.env.example`. `PUBLIC_API_URL` must include the API Gateway stage, e.g.
+`https://<api-id>.execute-api.us-west-2.amazonaws.com/familylistapp_gateway_stage`
+(that value is Terraform's `base_url` output). Omitting the stage produces 404s with
+no CORS headers on the preflight `OPTIONS` request.
 
-### `npm run build`
+## Scripts
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- `npm run dev` — start the dev server
+- `npm run build` — build the static site into `build/` (compatible with `frontend/infrastructure/deploy.sh`)
+- `npm run preview` — preview the production build
+- `npm run check` — run `svelte-check`
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Structure
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- `src/routes/` — file-based routes (`/`, `/login`, `/admin`, `/event/[id]`, `/event/[id]/create`, `/event/[id]/[userid]`)
+- `src/lib/components/` — Svelte components converted from `src/Components/`
+- `src/lib/api/` — API helpers converted from `src/API/`
+- `src/lib/auth.js`, `src/lib/amplify.js`, `src/lib/stores/user.js` — Cognito/Amplify auth and session state (replacing `UserContext` and `AuthRoute`)
+- `src/app.css` — consolidated styles from the React app
+- `static/` — static assets from the old `public/` folder
 
-### `npm run eject`
+## Deployment note
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+`@sveltejs/adapter-static` is configured with `fallback: 'index.html'` so client-side
+routes work on static hosting. Ensure your S3/CloudFront error handling serves
+`index.html` for unknown paths (the existing Terraform `error_document` points to
+`error.html`, which does not exist).
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The admin page's "Edit Event List Assignments" section calls `POST /update-event`,
+backed by `backend/src/updateEvent/` and the `update_event` Lambda/API module in
+`backend/infrastructure/main.tf`. Deploy those backend changes (`backend/buildall.sh`
+then Terraform apply) before using the edit form.

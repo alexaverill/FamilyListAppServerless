@@ -1,0 +1,142 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f8fff2 !important;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+.btn-primary{
+  background-color: #00647c !important;
+  border-color: #00647c !important;
+}
+.btn-primary:hover{
+  background-color: #003a50 !important;
+  border-color: #003a50 !important;
+}
+.btn-primary:active{
+  background-color: #003a50 !important;
+  border-color: #003a50 !important;
+}
+.btn-outline-primary{
+  border-color: #00647c;
+  color: #00647c;
+}
+.btn-outline-primary:hover{
+  border-color: #003a50;
+  background-color: #003a50;
+}
+.btn-outline-primary:active{
+  border-color: #00647c !important;
+  background-color: #00647c !important;
+}
+.innerContent{
+  margin-top: 0 !important;
+}
+.header-column{
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 3%;
+}
+.fullWidthBtn{
+  min-width: 10rem;
+}
+
+/* Shared styles from React components */
+.eventCard.card {
+  margin: 1rem;
+  flex-basis: 92%;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid #eaeaea;
+  border-radius: 10px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  max-width: 21rem;
+}
+.eventCard.card:hover,
+.eventCard.card:focus,
+.eventCard.card:active {
+  color: #0070f3;
+  border-color: #0070f3;
+}
+.eventCard.card h3 { margin: 0 0 1rem 0; font-size: 1.5rem; }
+.eventCard.card p { margin: 0; font-size: 1.25rem; line-height: 1.5; }
+.card-body { display: flex; flex-direction: column; gap: .75rem; }
+.card-subtitle { align-self: center; }
+.card-title { align-self: center; }
+
+.listRow {
+  background-color: white;
+  padding: 0.75%;
+  border-width: 2px;
+  border: 1px solid #5a9ba9;
+  margin-bottom: 1%;
+  border-radius: 11px;
+  -webkit-box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  -moz-box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  align-items: center;
+}
+.userName { font-weight: bold; }
+.header-date { font-weight: bold; }
+.fullWidth { width: 100%; }
+
+.listrow {
+  background-color: white;
+  padding: 0.75%;
+  border-width: 2px;
+  border: 1px solid #5a9ba9;
+  margin-bottom: 1%;
+  border-radius: 11px;
+  -webkit-box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  -moz-box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  box-shadow: 0px 0px 3px 0px rgba(90,155,169,1);
+  align-items: center;
+}
+.claimBtn {
+  width:100%;
+  color:#fff !important;
+  background-color:#1baf2f !important;
+  border-color:#1baf2f !important;
+  font-weight:700
+}
+.claimBtn:hover { background-color:#158724 !important; border-color:#158724 !important; }
+.unclaimBtn {
+  width:100%;
+  color:#952424 !important;
+  background-color:#f8fff2 !important;
+  border-color:#f8fff2 !important;
+  font-weight:700
+}
+.unclaimBtn:hover { background-color:#d8e0d0 !important; border-color:#d8e0d0 !important; color:#00647c !important; }
+.listRowclaimed { background-color: #00647c !important; color:white !important; font-weight: bold !important; }
+.whitelink { color:white; font-weight: bold; }
+.claimSection { flex-direction: column; }
+.listRowClaimedOthers { background-color: #e8e8e8; }
+
+.dialogContent { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.warningDialog { border: none; box-shadow: 10px 6px 70px rgba(0, 0, 0, .5); border-radius: 10px; padding: 4rem; font-weight: bolder; font-size: 1.5rem; }
+.dialogButtonRow { display: flex; gap: 1rem; }
+.dangerBtn { font-size: 1rem; background-color: #f70e19; padding: .5rem; border: none; border-radius: 5px; color: white; }
+.dangerBtn:hover { background-color: #ca1119; }
+
+@import url("https://fonts.googleapis.com/css2?family=Staatliches&display=swap");
+.navbar { background-color: #00647c; color:white; }
+.navbar-brand { color:white; }
+.navbar-light .navbar-brand { color: white; font-family: 'Staatliches', cursive; font-weight:900; font-size: x-large; }
+.navbar-light .navbar-nav .nav-link { color:white; }
+a.navbar-brand:hover { color: #dbe0e0; }
+
+.backlink { text-decoration: none; }
+.headerRow { width: 100%; }
+.headerCol { display:flex; justify-content:center; }
+.giverNote { margin-top: .75rem; font-weight: 600; color: #00647c; }
