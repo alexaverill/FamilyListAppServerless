@@ -42,6 +42,7 @@
 							{$user.username ?? 'Account'}
 						</button>
 						<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="basic-nav-dropdown">
+							<li><a class="dropdown-item" href="/past-lists">Past Lists</a></li>
 							<li><button class="dropdown-item" type="button" onclick={handleSignOut}>Logout</button></li>
 						</ul>
 					</li>
