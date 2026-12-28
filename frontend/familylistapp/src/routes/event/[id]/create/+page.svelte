@@ -108,9 +108,6 @@
 	{#if eventDate}
 		<div class="header-date">{parseEventDate(eventDate)?.toDateString()}</div>
 	{/if}
-	{#if revealGiver}
-		<p class="giverNote">Here's who gave you each gift:</p>
-	{/if}
 	<div class="row headerRow">
 		<div class="col-sm-10 headerCol">
 			<LoadingButton isloading={loading} onclick={confirmPublish} className="fullWidthBtn">

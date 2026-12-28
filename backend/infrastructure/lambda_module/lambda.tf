@@ -12,6 +12,10 @@ terraform {
 variable "lambda_name" {
   type = string
 }
+variable "bucket_name" {
+  type    = string
+  default = null
+}
 variable "source_path" {
   type=string
 }
@@ -33,7 +37,7 @@ data "archive_file" "lambda_zip" {
 #   output_path = "${path.module}/getlists.zip"
 }
 resource "aws_s3_bucket" "lambda_bucket" {
-  bucket = "${var.lambda_name}-bucket"
+  bucket = var.bucket_name != null ? var.bucket_name : "${var.lambda_name}-bucket"
 
   tags = {
     Name        = "FamilyListApp ${var.lambda_name}"

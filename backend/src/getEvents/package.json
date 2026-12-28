@@ -5,7 +5,7 @@
   "main": "getEvents,js",
   "scripts": {
     "test": "jest",
-    "build": "tsc --project tsconfig.build.json; cp ./dist/getEvents/* ./dist; rm -r ./dist/getEvents;"
+    "build": "tsc --project tsconfig.build.json && if [ -d ./dist/getEvents ]; then cp -r ./dist/getEvents/. ./dist/ && rm -rf ./dist/getEvents; fi"
   },
   "author": "",
   "license": "ISC",
@@ -26,6 +26,8 @@
     "jest": "^29.7.0",
     "jest-babel": "^1.0.1",
     "ts-node": "^10.9.1",
-    "typescript": "^5.2.2"
+    "typescript": "^5.2.2",
+    "@smithy/smithy-client": "^2.5.1",
+    "@smithy/types": "^2.12.0"
   }
 }

@@ -1,6 +1,6 @@
 data "archive_file" "family_list_app_lambda_layer_zip"{
     type="zip"
-    source_dir = "../${path.module}/src/layers/dist"
+    source_dir = "${path.module}/../src/layers/dist"
     output_path = "${path.module}/layer.zip"
 }
 resource "aws_lambda_layer_version" "family_list_app_lambda_layer" {

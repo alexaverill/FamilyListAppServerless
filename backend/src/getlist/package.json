@@ -5,7 +5,7 @@
   "main": "getlist,js",
   "scripts": {
     "test": "jest",
-    "build": "tsc --project tsconfig.build.json; cp ./dist/getlist/* ./dist; rm -r ./dist/getlist;"
+    "build": "tsc --project tsconfig.build.json && if [ -d ./dist/getlist ]; then cp -r ./dist/getlist/. ./dist/ && rm -rf ./dist/getlist; fi"
   },
   "author": "",
   "license": "ISC",
@@ -26,6 +26,8 @@
     "jest": "^29.7.0",
     "jest-babel": "^1.0.1",
     "ts-node": "^10.9.1",
-    "typescript": "^5.2.2"
+    "typescript": "^5.2.2",
+    "@smithy/smithy-client": "^2.5.1",
+    "@smithy/types": "^2.12.0"
   }
 }

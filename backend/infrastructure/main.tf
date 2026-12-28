@@ -8,6 +8,11 @@ terraform {
 
   required_version = ">= 1.2.0"
 }
+
+provider "aws" {
+  region = var.region
+}
+
 variable "region" {
   type = string
   default = "us-west-2"
@@ -20,7 +25,7 @@ locals {
 
 module "get_list_lambda" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/getlist/dist"
+  source_path =  "${path.module}/../src/getlist/dist"
   output_path = "${path.module}/getlist.zip"
   lambda_name = "get-list-lambda"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -29,7 +34,7 @@ module "get_list_lambda" {
 
 module "create_items" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/createItems/dist"
+  source_path =  "${path.module}/../src/createItems/dist"
   output_path = "${path.module}/createItems.zip"
   lambda_name = "create-items"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -37,7 +42,7 @@ module "create_items" {
 }
 module "delete_item" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/deleteItem/dist"
+  source_path =  "${path.module}/../src/deleteItem/dist"
   output_path = "${path.module}/deleteItem.zip"
   lambda_name = "delete-item"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -45,7 +50,7 @@ module "delete_item" {
 }
 module "claim_item" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/claimItems/dist"
+  source_path =  "${path.module}/../src/claimitems/dist"
   output_path = "${path.module}/claimItems.zip"
   lambda_name = "claim-item"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -53,7 +58,7 @@ module "claim_item" {
 }
 module "unclaim_item" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/unclaimItem/dist"
+  source_path =  "${path.module}/../src/unclaimItem/dist"
   output_path = "${path.module}/unclaimItem.zip"
   lambda_name = "unclaim-item"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -61,7 +66,7 @@ module "unclaim_item" {
 }
 module "create_event" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/createEvent/dist"
+  source_path =  "${path.module}/../src/createEvent/dist"
   output_path = "${path.module}/createEvent.zip"
   lambda_name = "create-event"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -69,7 +74,7 @@ module "create_event" {
 }
 module "get_event" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/getEvent/dist"
+  source_path =  "${path.module}/../src/getEvent/dist"
   output_path = "${path.module}/getEvent.zip"
   lambda_name = "get-event"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -77,15 +82,16 @@ module "get_event" {
 }
 module "update_event" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/updateEvent/dist"
+  source_path =  "${path.module}/../src/updateEvent/dist"
   output_path = "${path.module}/updateEvent.zip"
   lambda_name = "update-event"
+  bucket_name = "family-list-app-update-event-${local.account_id}"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
   handler_path = "updateEvent.handler"
 }
 module "get_events" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/getEvents/dist"
+  source_path =  "${path.module}/../src/getEvents/dist"
   output_path = "${path.module}/getEvents.zip"
   lambda_name = "get-events"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -93,7 +99,7 @@ module "get_events" {
 }
 module "create_user" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/createUser/dist"
+  source_path =  "${path.module}/../src/createUser/dist"
   output_path = "${path.module}/createUser.zip"
   lambda_name = "family-list-app-create-user"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -101,7 +107,7 @@ module "create_user" {
 }
 module "get_users" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/getUsers/dist"
+  source_path =  "${path.module}/../src/getUsers/dist"
   output_path = "${path.module}/getUsers.zip"
   lambda_name = "family-list-app-get-users"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -109,7 +115,7 @@ module "get_users" {
 }
 module "share_wishlist" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/shareList/dist"
+  source_path =  "${path.module}/../src/shareList/dist"
   output_path = "${path.module}/shareList.zip"
   lambda_name = "family-list-app-share-list"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
@@ -117,7 +123,7 @@ module "share_wishlist" {
 }
 module "publish_list" {
   source = "./lambda_module"
-  source_path =  "../${path.module}/src/publishList/dist"
+  source_path =  "${path.module}/../src/publishList/dist"
   output_path = "${path.module}/publishList.zip"
   lambda_name = "family-list-app-publish-list"
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn

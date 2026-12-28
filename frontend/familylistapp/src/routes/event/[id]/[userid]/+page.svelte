@@ -66,6 +66,7 @@
 				comments={item.comments}
 				itemClaimed={item.claimed}
 				eventId={id}
+				revealGiver={revealGiver}
 				showClaimInfo={!isOwner || revealGiver}
 				canClaim={!isOwner}
 			/>
