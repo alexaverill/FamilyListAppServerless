@@ -3,8 +3,6 @@
 	import { goto } from '$app/navigation';
 	import { user } from '$lib/stores/user';
 
-	const showLogin = false;
-
 	async function handleSignOut() {
 		try {
 			await signOut();
@@ -31,9 +29,8 @@
 		</button>
 		<div class="collapse navbar-collapse justify-content-end" id="basic-navbar-nav">
 			<ul class="navbar-nav">
-				{#if showLogin}
-					<li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
-				{:else}
+				{#if $user}
+					<li class="nav-item"><a class="nav-link" href="/registries">My Registries</a></li>
 					<li class="nav-item dropdown">
 						<button
 							class="nav-link dropdown-toggle btn btn-link"
@@ -42,7 +39,7 @@
 							aria-expanded="false"
 							type="button"
 						>
-							{$user?.username ?? 'Account'}
+							{$user.username ?? 'Account'}
 						</button>
 						<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="basic-nav-dropdown">
 							<li><button class="dropdown-item" type="button" onclick={handleSignOut}>Logout</button></li>

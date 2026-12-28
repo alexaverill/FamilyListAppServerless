@@ -129,6 +129,41 @@ module "publish_list" {
   lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
   handler_path = "publishList.handler"
 }
+
+module "registry_api" {
+  source = "./lambda_module"
+  source_path = "${path.module}/../src/registryApi/dist"
+  output_path = "${path.module}/registryApi.zip"
+  lambda_name = "family-list-registry-api"
+  lambda_layer_arn = aws_lambda_layer_version.family_list_app_lambda_layer.arn
+  handler_path = "registryApi.handler"
+}
+
+resource "aws_iam_role_policy" "registry_api_data_policy" {
+  name = "family-list-registry-api-data"
+  role = "${module.registry_api.lambda_function_name}_role"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
+        Resource = [
+          aws_dynamodb_table.registries_dynamodb_table.arn,
+          "${aws_dynamodb_table.registries_dynamodb_table.arn}/index/*",
+          aws_dynamodb_table.registry_items_dynamodb_table.arn,
+          aws_dynamodb_table.registry_access_dynamodb_table.arn
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ses:SendEmail"]
+        Resource = "arn:aws:ses:${var.region}:${local.account_id}:identity/no-reply@familylistapp.com"
+      }
+    ]
+  })
+}
 #Dynamo setup
 resource "aws_dynamodb_table" "lists-dynamodb-table" {
   name           = "Lists"
@@ -259,6 +294,59 @@ resource "aws_dynamodb_table" "users-dynamodb-table" {
 
   }
 }
+resource "aws_dynamodb_table" "registries_dynamodb_table" {
+  name         = "Registries"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "registryId"
+
+  attribute {
+    name = "registryId"
+    type = "S"
+  }
+  attribute {
+    name = "ownerUserId"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "ownerUserIdIndex"
+    hash_key        = "ownerUserId"
+    projection_type = "ALL"
+  }
+}
+
+resource "aws_dynamodb_table" "registry_items_dynamodb_table" {
+  name         = "RegistryItems"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "registryId"
+  range_key    = "itemId"
+
+  attribute {
+    name = "registryId"
+    type = "S"
+  }
+  attribute {
+    name = "itemId"
+    type = "S"
+  }
+}
+
+resource "aws_dynamodb_table" "registry_access_dynamodb_table" {
+  name         = "RegistryAccess"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "accessId"
+
+  attribute {
+    name = "accessId"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+}
+
 #cognito
 
 resource "aws_cognito_user_pool" "pool" {
@@ -278,7 +366,7 @@ resource "aws_apigatewayv2_api" "familylistapp_gateway" {
   cors_configuration {
     allow_origins = ["*"]
     allow_methods = ["POST", "GET", "DELETE","OPTIONS"]
-    allow_headers = ["content-type","authorization"]
+    allow_headers = ["content-type","authorization","x-registry-session"]
     max_age = 300
   }
 }
@@ -507,6 +595,81 @@ module "publish_list_api" {
   account_id = local.account_id
   auth_type = "JWT"
   authorizer_id =aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registries_get_api" {
+  permission_name = "registries-get"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries"
+  method = "GET"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registries_create_api" {
+  permission_name = "registries-create"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries"
+  method = "POST"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_public_get_api" {
+  permission_name = "registry-public-get"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registry/{proxy+}"
+  method = "GET"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "NONE"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_public_post_api" {
+  permission_name = "registry-public-post"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registry/{proxy+}"
+  method = "POST"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "NONE"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_public_delete_api" {
+  permission_name = "registry-public-delete"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registry/{proxy+}"
+  method = "DELETE"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "NONE"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
   gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
 }
 resource "aws_cloudwatch_log_group" "api_gw" {

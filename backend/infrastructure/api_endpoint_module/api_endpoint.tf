@@ -52,7 +52,7 @@ resource "aws_apigatewayv2_route" "route" {
   api_id = var.gateway_id
 
   route_key = "${var.method} /${var.route}"
-  authorizer_id = var.authorizer_id
+  authorizer_id = var.auth_type == "JWT" ? var.authorizer_id : null
   authorization_type = var.auth_type
   target    = "integrations/${aws_apigatewayv2_integration.gateway_integration.id}"
 }

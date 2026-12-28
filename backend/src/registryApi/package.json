@@ -1,0 +1,19 @@
+{
+  "name": "registryapi",
+  "version": "1.0.0",
+  "private": true,
+  "main": "registryApi.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.122",
+    "@types/node": "^20.7.1",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.421.0",
+    "@aws-sdk/client-ses": "^3.421.0",
+    "@aws-sdk/lib-dynamodb": "^3.421.0"
+  }
+}

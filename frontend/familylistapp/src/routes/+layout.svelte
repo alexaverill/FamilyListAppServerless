@@ -15,7 +15,8 @@
 	onMount(async () => {
 		await import('bootstrap/dist/js/bootstrap.bundle.min.js');
 		const session = await refreshSession();
-		if (!session && !window.location.pathname.startsWith('/login')) {
+		const isSharedRegistry = /^\/registry\/[^/]+$/.test(window.location.pathname);
+		if (!session && !window.location.pathname.startsWith('/login') && !isSharedRegistry) {
 			await goto('/login');
 		}
 	});

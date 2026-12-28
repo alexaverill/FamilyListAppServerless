@@ -23,6 +23,28 @@ async function getToken() {
 	return session.tokens?.accessToken?.toString();
 }
 
+export async function publicApiCall(url, method, data, headers = {}) {
+	const options = {
+		method,
+		headers: { 'Content-Type': 'application/json', ...headers },
+		mode: 'cors'
+	};
+	if (method !== 'GET' && data !== undefined && data !== null) {
+		options.body = JSON.stringify(data);
+	}
+	try {
+		const response = await fetch(API_URL + url, options);
+		const result = await response.json();
+		if (!response.ok && !result?.error) {
+			return { error: 'The request could not be completed.' };
+		}
+		return result;
+	} catch (err) {
+		console.log(err?.message ?? err);
+		return { error: 'Unable to reach the server.' };
+	}
+}
+
 export async function genericApiCall(url, method, data) {
 	const token = await getToken();
 	const requestUrl = API_URL + url;
