@@ -32,6 +32,14 @@ export async function RemoveRegistryInvite(registryId, email) {
 	return await genericApiCall(`/registries/${registryId}/invitations`, 'DELETE', { email });
 }
 
+export async function AddRegistryEditors(registryId, userIds) {
+	return await genericApiCall(`/registries/${registryId}/editors`, 'POST', { userIds });
+}
+
+export async function RemoveRegistryEditor(registryId, userId) {
+	return await genericApiCall(`/registries/${registryId}/editors`, 'DELETE', { userId });
+}
+
 export async function AcceptRegistryInvite(registryId, token) {
 	return await publicApiCall(`/registry/${registryId}/accept-invite`, 'POST', { token });
 }

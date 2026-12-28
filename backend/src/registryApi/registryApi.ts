@@ -94,10 +94,16 @@ async function handleOwnerRequest(method: string, event: any, body: any, path: s
     }
   }
 
-  if (method === 'GET' && path.length === 1) return getOwnerRegistry(path[0], ownerUserId);
+  if (method === 'GET' && path.length === 1) return getManageableRegistry(path[0], ownerUserId);
   if (method === 'PUT' && path.length === 1) return updateOwnerRegistry(path[0], ownerUserId, body);
   if (method === 'POST' && path.length === 2 && path[1] === 'items') {
-    return saveOwnerRegistryItem(path[0], ownerUserId, body);
+    return saveRegistryItem(path[0], ownerUserId, body);
+  }
+  if (method === 'POST' && path.length === 2 && path[1] === 'editors') {
+    return addOwnerEditors(path[0], ownerUserId, body);
+  }
+  if (method === 'DELETE' && path.length === 2 && path[1] === 'editors') {
+    return removeOwnerEditor(path[0], ownerUserId, body);
   }
   if (method === 'POST' && path.length === 2 && path[1] === 'invitations') {
     return addOwnerInvitations(path[0], ownerUserId, body);
@@ -106,7 +112,7 @@ async function handleOwnerRequest(method: string, event: any, body: any, path: s
     return removeOwnerInvitation(path[0], ownerUserId, body);
   }
   if (method === 'DELETE' && path.length === 3 && path[1] === 'items') {
-    return deleteOwnerRegistryItem(path[0], path[2], ownerUserId);
+    return deleteRegistryItem(path[0], path[2], ownerUserId);
   }
   if (method !== 'POST' || path.length !== 0) return error(404, 'Not found');
 
@@ -141,6 +147,7 @@ async function handleOwnerRequest(method: string, event: any, body: any, path: s
     ownerUserId,
     ownerName: String(claims['cognito:username'] ?? claims.username ?? 'A Family List user').slice(0, 100),
     title,
+    editorUserIds: [] as string[],
     createdAt: new Date().toISOString()
   };
 
@@ -230,25 +237,85 @@ async function getOwnedRegistry(registryId: string, ownerUserId: string) {
   return registry?.ownerUserId === ownerUserId ? registry : null;
 }
 
-async function getOwnerRegistry(registryId: string, ownerUserId: string) {
+async function addOwnerEditors(registryId: string, ownerUserId: string, body: any) {
+  const registry = await getOwnedRegistry(registryId, ownerUserId).catch((e: unknown): undefined => {
+    console.error('Unable to verify registry owner', e);
+    return undefined;
+  });
+  if (!registry) return error(404, 'Registry not found.');
+
+  const requestedIds: string[] = Array.isArray(body.userIds)
+    ? [...new Set<string>((body.userIds as unknown[])
+      .map((userId) => String(userId ?? '').trim())
+      .filter((userId) => userId.length > 0 && userId.length <= 128 && userId !== ownerUserId))]
+    : [];
+  if (!requestedIds.length) return error(400, 'Select another Cognito user to allow them to add items.');
+
+  const editorUserIds = [...new Set<string>([...(registry.editorUserIds ?? []), ...requestedIds])];
   try {
-    const registry = await getOwnedRegistry(registryId, ownerUserId);
-    if (!registry) return error(404, 'Registry not found.');
+    await docClient.send(new UpdateCommand({
+      TableName: REGISTRIES_TABLE,
+      Key: { registryId },
+      UpdateExpression: 'SET editorUserIds = :editorUserIds',
+      ConditionExpression: 'ownerUserId = :ownerUserId',
+      ExpressionAttributeValues: { ':editorUserIds': editorUserIds, ':ownerUserId': ownerUserId }
+    }));
+    return response(200, { editorUserIds });
+  } catch (e) {
+    console.error('Unable to add registry editors', e);
+    return error(500, 'Unable to allow that user to add items.');
+  }
+}
+
+async function removeOwnerEditor(registryId: string, ownerUserId: string, body: any) {
+  const registry = await getOwnedRegistry(registryId, ownerUserId).catch((e: unknown): undefined => {
+    console.error('Unable to verify registry owner', e);
+    return undefined;
+  });
+  if (!registry) return error(404, 'Registry not found.');
+
+  const userId = String(body.userId ?? '').trim();
+  if (!userId || userId === ownerUserId) return error(400, 'Select a valid registry editor.');
+  const editorUserIds: string[] = (registry.editorUserIds ?? []).filter((id: string) => id !== userId);
+  if (editorUserIds.length === (registry.editorUserIds ?? []).length) {
+    return error(404, 'That user is not allowed to add items to this registry.');
+  }
+
+  try {
+    await docClient.send(new UpdateCommand({
+      TableName: REGISTRIES_TABLE,
+      Key: { registryId },
+      UpdateExpression: 'SET editorUserIds = :editorUserIds',
+      ConditionExpression: 'ownerUserId = :ownerUserId',
+      ExpressionAttributeValues: { ':editorUserIds': editorUserIds, ':ownerUserId': ownerUserId }
+    }));
+    return response(200, { editorUserIds, removedUserId: userId });
+  } catch (e) {
+    console.error('Unable to remove registry editor', e);
+    return error(500, 'Unable to remove this registry editor.');
+  }
+}
+
+async function getManageableRegistry(registryId: string, userId: string) {
+  try {
+    const registry = await getRegistry(registryId);
+    const isOwner = registry?.ownerUserId === userId;
+    const isEditor = (registry?.editorUserIds ?? []).includes(userId);
+    if (!registry || (!isOwner && !isEditor)) return error(404, 'Registry not found.');
+
     const result = await docClient.send(new QueryCommand({
       TableName: ITEMS_TABLE,
       KeyConditionExpression: 'registryId = :registryId',
       ExpressionAttributeValues: { ':registryId': registryId }
     }));
-    const inviteResult = await docClient.send(new QueryCommand({
-      TableName: INVITES_TABLE,
-      KeyConditionExpression: 'registryId = :registryId',
-      ExpressionAttributeValues: { ':registryId': registryId }
-    }));
-    const invitedEmailRecords = inviteResult.Items ?? [];
-    const invitedEmails = invitedEmailRecords
-      .filter((invite: any) => invite.email)
-      .map(({ email, invitedAt }: any) => ({ email, invitedAt }));
-    const legacyInvitationCount = invitedEmailRecords.filter((invite: any) => !invite.email).length;
+    const inviteResult = isOwner
+      ? await docClient.send(new QueryCommand({
+          TableName: INVITES_TABLE,
+          KeyConditionExpression: 'registryId = :registryId',
+          ExpressionAttributeValues: { ':registryId': registryId }
+        }))
+      : null;
+    const invitedEmailRecords = inviteResult?.Items ?? [];
     const inviteEmailByHash = new Map(
       invitedEmailRecords
         .filter((invite: any) => invite.email)
@@ -257,11 +324,33 @@ async function getOwnerRegistry(registryId: string, ownerUserId: string) {
     const items = (result.Items ?? []).map(({ claimedByHash, claimedByEmail, ...item }: any) => ({
       ...item,
       claimed: Boolean(claimedByHash),
-      claimedByEmail: claimedByEmail ?? inviteEmailByHash.get(claimedByHash)
+      ...(isOwner && (claimedByEmail ?? inviteEmailByHash.get(claimedByHash))
+        ? { claimedByEmail: claimedByEmail ?? inviteEmailByHash.get(claimedByHash) }
+        : {})
     }));
-    return response(200, { registry, items, invitedEmails, legacyInvitationCount });
+    const permissions = { isOwner, canAddItems: true, canEditItems: true };
+    if (!isOwner) {
+      return response(200, {
+        registry: { registryId, title: registry.title, ownerName: registry.ownerName },
+        items,
+        permissions
+      });
+    }
+
+    const invitedEmails = invitedEmailRecords
+      .filter((invite: any) => invite.email)
+      .map(({ email, invitedAt }: any) => ({ email, invitedAt }));
+    const legacyInvitationCount = invitedEmailRecords.filter((invite: any) => !invite.email).length;
+    return response(200, {
+      registry,
+      items,
+      invitedEmails,
+      legacyInvitationCount,
+      editorUserIds: registry.editorUserIds ?? [],
+      permissions
+    });
   } catch (e) {
-    console.error('Unable to load registry for owner', e);
+    console.error('Unable to load registry for editing', e);
     return error(500, 'Unable to load registry.');
   }
 }
@@ -286,12 +375,19 @@ async function updateOwnerRegistry(registryId: string, ownerUserId: string, body
   }
 }
 
-async function saveOwnerRegistryItem(registryId: string, ownerUserId: string, body: any) {
-  const registry = await getOwnedRegistry(registryId, ownerUserId).catch((e: unknown): undefined => {
-    console.error('Unable to verify registry owner', e);
-    return undefined;
-  });
+async function saveRegistryItem(registryId: string, userId: string, body: any) {
+  let registry;
+  try {
+    registry = await getRegistry(registryId);
+  } catch (e) {
+    console.error('Unable to verify registry access', e);
+    return error(500, 'Unable to save registry item.');
+  }
   if (!registry) return error(404, 'Registry not found.');
+
+  const isOwner = registry.ownerUserId === userId;
+  const isEditor = (registry.editorUserIds ?? []).includes(userId);
+  if (!isOwner && !isEditor) return error(403, 'You do not have permission to edit items in this registry.');
 
   const name = String(body.name ?? '').trim().slice(0, 100);
   if (!name) return error(400, 'Every item needs a name.');
@@ -332,12 +428,18 @@ async function saveOwnerRegistryItem(registryId: string, ownerUserId: string, bo
   }
 }
 
-async function deleteOwnerRegistryItem(registryId: string, itemId: string, ownerUserId: string) {
-  const registry = await getOwnedRegistry(registryId, ownerUserId).catch((e: unknown): undefined => {
-    console.error('Unable to verify registry owner', e);
-    return undefined;
-  });
+async function deleteRegistryItem(registryId: string, itemId: string, userId: string) {
+  let registry;
+  try {
+    registry = await getRegistry(registryId);
+  } catch (e) {
+    console.error('Unable to verify registry access', e);
+    return error(500, 'Unable to remove registry item.');
+  }
   if (!registry) return error(404, 'Registry not found.');
+  const isOwner = registry.ownerUserId === userId;
+  const isEditor = (registry.editorUserIds ?? []).includes(userId);
+  if (!isOwner && !isEditor) return error(403, 'You do not have permission to remove items from this registry.');
 
   try {
     await docClient.send(new DeleteCommand({

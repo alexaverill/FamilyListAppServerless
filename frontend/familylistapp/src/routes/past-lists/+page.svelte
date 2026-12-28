@@ -97,7 +97,13 @@
 							{:else}
 							<strong>{item.name}</strong>
 							{/if}
-							{#if item.cost}<span>${item.cost}</span>{/if}
+							<span class="text-muted text-end">
+								{#if item.claimed?.username}
+									Claimed by: {item.claimed.username}
+								{:else}
+									Not claimed
+								{/if}
+							</span>
 						</div>
 						{#if item.comments}<p class="mb-0 mt-2">{item.comments}</p>{/if}
 					</li>
