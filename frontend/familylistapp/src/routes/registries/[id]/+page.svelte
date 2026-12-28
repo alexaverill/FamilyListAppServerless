@@ -221,7 +221,7 @@
 
 		<section class="mb-5">
 		<h2 class="h4">Shared with</h2>
-		<p>Only these email addresses can access the registry. Adding an address sends a fresh invitation link; removing one revokes its access.</p>
+		<p>These email addresses can access the registry. Adding an address sends a fresh invitation link; removing one revokes its access.</p>
 		<form onsubmit={invitePeople} class="col-lg-8 mb-3">
 			<label class="form-label" for="invite-emails">Invite by email</label>
 			<textarea
@@ -237,11 +237,6 @@
 				{isSendingInvitations ? 'Sending invitations…' : 'Send invitations'}
 			</button>
 		</form>
-		{#if legacyInvitationCount}
-			<div class="alert alert-warning col-lg-8" role="alert">
-				{legacyInvitationCount} older invitation(s) do not have a displayable email address. Add those addresses again to refresh their invitations and manage them here.
-			</div>
-		{/if}
 		{#if invitedEmails.length}
 			<ul class="list-group col-lg-8">
 				{#each invitedEmails as invitation (invitation.email.toLowerCase())}
@@ -270,13 +265,13 @@
 
 		<section class="mb-5">
 			<h2 class="h4">Item contributors</h2>
-			<p>Choose another Cognito user to let them add, edit, and remove items. Contributors cannot manage registry settings or invitations.</p>
+			<p>Choose another person to let them add, edit, and remove items. Contributors cannot manage registry settings or invitations.</p>
 			{#if availableUsers.some((availableUser) => availableUser.userId !== registry.ownerUserId && !editorUserIds.includes(availableUser.userId))}
 				<form onsubmit={addEditor} class="row g-2 align-items-end col-lg-8 mb-3">
 					<div class="col-md-8">
-						<label class="form-label" for="registry-editor">Cognito user</label>
+						<label class="form-label" for="registry-editor">People:</label>
 						<select id="registry-editor" class="form-select" bind:value={selectedEditorId} required>
-							<option value="">Select a user...</option>
+							<option value="">Select a person...</option>
 							{#each availableUsers.filter((availableUser) => availableUser.userId !== registry.ownerUserId && !editorUserIds.includes(availableUser.userId)) as availableUser (availableUser.userId)}
 								<option value={availableUser.userId}>{availableUser.username ?? availableUser.userId}</option>
 							{/each}
