@@ -4,9 +4,25 @@
 	import EventCard from '$lib/components/EventCard.svelte';
 	import { GetEventsByUser } from '$lib/api/events';
 	import { requireAuth } from '$lib/auth';
+	import { parseEventDate } from '$lib/date';
 
 	let events = $state([]);
 	let isLoading = $state(true);
+	let visibleEvents = $derived(
+		events
+			.filter((event) => isUpcomingOrRecent(event.date))
+			.sort((first, second) => parseEventDate(first.date) - parseEventDate(second.date))
+	);
+
+	function isUpcomingOrRecent(eventDate) {
+		const eventDay = parseEventDate(eventDate);
+		if (!eventDay) return false;
+
+		const cutoff = new Date();
+		cutoff.setHours(0, 0, 0, 0);
+		cutoff.setDate(cutoff.getDate() - 30);
+		return eventDay >= cutoff;
+	}
 
 	onMount(async () => {
 		const session = await requireAuth();
@@ -20,10 +36,7 @@
 	async function loadEvents() {
 		isLoading = true;
 		const data = await GetEventsByUser();
-		if (data) {
-			data.sort((first, second) => new Date(first.date) - new Date(second.date));
-			events = data;
-		}
+		if (Array.isArray(data)) events = data;
 		isLoading = false;
 	}
 </script>
@@ -40,9 +53,9 @@
 
 {#if isLoading}
 	<span class="spinner-border" role="status" aria-hidden="true"></span>
-{:else}
+{:else if visibleEvents.length}
 	<div class="row">
-		{#each events as event (event.eventId)}
+		{#each visibleEvents as event (event.eventId)}
 			<EventCard
 				title={event.name}
 				date={event.date}
@@ -51,4 +64,6 @@
 			/>
 		{/each}
 	</div>
+{:else}
+	<p>No upcoming events or events from the past 30 days.</p>
 {/if}

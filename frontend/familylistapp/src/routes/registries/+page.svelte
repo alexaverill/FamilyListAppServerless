@@ -44,7 +44,8 @@
 					<div class="card-body">
 						<h2 class="h5 card-title">{registry.title}</h2>
 						<p class="card-text text-muted">Created {new Date(registry.createdAt).toLocaleDateString()}</p>
-						<a class="btn btn-outline-primary" href={`/registry/${registry.registryId}`}>Open shared link</a>
+						<a class="btn btn-primary me-2" href={`/registries/${registry.registryId}`}>Manage</a>
+						<a class="btn btn-outline-primary" href={`/registry/${registry.registryId}`}>Open shared view</a>
 					</div>
 				</div>
 			</div>

@@ -148,11 +148,13 @@ resource "aws_iam_role_policy" "registry_api_data_policy" {
     Statement = [
       {
         Effect = "Allow"
-        Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
+        Action = ["dynamodb:BatchWriteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
         Resource = [
           aws_dynamodb_table.registries_dynamodb_table.arn,
           "${aws_dynamodb_table.registries_dynamodb_table.arn}/index/*",
           aws_dynamodb_table.registry_items_dynamodb_table.arn,
+          aws_dynamodb_table.registry_invites_dynamodb_table.arn,
+          aws_dynamodb_table.registry_invite_tokens_dynamodb_table.arn,
           aws_dynamodb_table.registry_access_dynamodb_table.arn
         ]
       },
@@ -331,6 +333,38 @@ resource "aws_dynamodb_table" "registry_items_dynamodb_table" {
   }
 }
 
+resource "aws_dynamodb_table" "registry_invites_dynamodb_table" {
+  name         = "RegistryInvites"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "registryId"
+  range_key    = "emailHash"
+
+  attribute {
+    name = "registryId"
+    type = "S"
+  }
+  attribute {
+    name = "emailHash"
+    type = "S"
+  }
+}
+
+resource "aws_dynamodb_table" "registry_invite_tokens_dynamodb_table" {
+  name         = "RegistryInviteTokens"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "inviteTokenHash"
+
+  attribute {
+    name = "inviteTokenHash"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+}
+
 resource "aws_dynamodb_table" "registry_access_dynamodb_table" {
   name         = "RegistryAccess"
   billing_mode = "PAY_PER_REQUEST"
@@ -365,7 +399,7 @@ resource "aws_apigatewayv2_api" "familylistapp_gateway" {
   protocol_type = "HTTP"
   cors_configuration {
     allow_origins = ["*"]
-    allow_methods = ["POST", "GET", "DELETE","OPTIONS"]
+    allow_methods = ["POST", "GET", "PUT", "DELETE","OPTIONS"]
     allow_headers = ["content-type","authorization","x-registry-session"]
     max_age = 300
   }
@@ -604,6 +638,66 @@ module "registries_get_api" {
   gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
   route = "registries"
   method = "GET"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_owner_get_api" {
+  permission_name = "registry-owner-get"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries/{proxy+}"
+  method = "GET"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_owner_items_post_api" {
+  permission_name = "registry-owner-items-post"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries/{proxy+}"
+  method = "POST"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_owner_put_api" {
+  permission_name = "registry-owner-put"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries/{proxy+}"
+  method = "PUT"
+  lambda_arn = module.registry_api.invoke_arn
+  lambda_function_name = module.registry_api.lambda_function_name
+  region = var.region
+  account_id = local.account_id
+  auth_type = "JWT"
+  authorizer_id = aws_apigatewayv2_authorizer.auth.id
+  gateway_execution_arn = aws_apigatewayv2_api.familylistapp_gateway.execution_arn
+}
+
+module "registry_owner_delete_api" {
+  permission_name = "registry-owner-delete"
+  source = "./api_endpoint_module"
+  gateway_id = aws_apigatewayv2_api.familylistapp_gateway.id
+  route = "registries/{proxy+}"
+  method = "DELETE"
   lambda_arn = module.registry_api.invoke_arn
   lambda_function_name = module.registry_api.lambda_function_name
   region = var.region

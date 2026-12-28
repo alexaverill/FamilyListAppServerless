@@ -8,6 +8,34 @@ export async function CreateRegistry(registry) {
 	return await genericApiCall('/registries', 'POST', registry);
 }
 
+export async function GetRegistry(registryId) {
+	return await genericApiCall(`/registries/${registryId}`, 'GET', null);
+}
+
+export async function UpdateRegistry(registryId, registry) {
+	return await genericApiCall(`/registries/${registryId}`, 'PUT', registry);
+}
+
+export async function SaveRegistryItem(registryId, item) {
+	return await genericApiCall(`/registries/${registryId}/items`, 'POST', item);
+}
+
+export async function DeleteRegistryItem(registryId, itemId) {
+	return await genericApiCall(`/registries/${registryId}/items/${itemId}`, 'DELETE', null);
+}
+
+export async function InviteRegistryEmails(registryId, emails) {
+	return await genericApiCall(`/registries/${registryId}/invitations`, 'POST', { emails });
+}
+
+export async function RemoveRegistryInvite(registryId, email) {
+	return await genericApiCall(`/registries/${registryId}/invitations`, 'DELETE', { email });
+}
+
+export async function AcceptRegistryInvite(registryId, token) {
+	return await publicApiCall(`/registry/${registryId}/accept-invite`, 'POST', { token });
+}
+
 export async function RequestRegistryCode(registryId, email) {
 	return await publicApiCall(`/registry/${registryId}/request-code`, 'POST', { email });
 }

@@ -1,7 +1,9 @@
 <script>
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import {
+		AcceptRegistryInvite,
 		ClaimRegistryItem,
 		GetPublicRegistry,
 		RequestRegistryCode,
@@ -16,6 +18,7 @@
 	let items = $state([]);
 	let phase = $state('email');
 	let isLoading = $state(false);
+	let isAcceptingInvite = $state(false);
 	let workingItemId = $state('');
 	let message = $state('');
 	let error = $state('');
@@ -23,6 +26,31 @@
 	let registryId = $derived(page.params.id);
 
 	onMount(async () => {
+		const inviteToken = page.url.searchParams.get('invite');
+		if (inviteToken) {
+			isAcceptingInvite = true;
+			const accepted = await AcceptRegistryInvite(registryId, inviteToken);
+			replaceState(page.url.pathname, {});
+			if (accepted?.accessToken) {
+				accessToken = accepted.accessToken;
+				sessionStorage.setItem(`registry-session-${registryId}`, accessToken);
+				const invitedList = await GetPublicRegistry(registryId, accessToken);
+				if (invitedList?.error) {
+					error = invitedList.error;
+					sessionStorage.removeItem(`registry-session-${registryId}`);
+					accessToken = '';
+				} else {
+					registry = invitedList.registry;
+					items = invitedList.items ?? [];
+					phase = 'list';
+				}
+			} else {
+				error = accepted?.error ?? 'This invitation link is no longer valid.';
+			}
+			isAcceptingInvite = false;
+			if (phase === 'list') return;
+		}
+
 		const savedToken = sessionStorage.getItem(`registry-session-${registryId}`);
 		if (!savedToken) return;
 		accessToken = savedToken;
@@ -31,6 +59,7 @@
 			sessionStorage.removeItem(`registry-session-${registryId}`);
 			accessToken = '';
 		} else {
+			error = '';
 			registry = list.registry;
 			items = list.items ?? [];
 			phase = 'list';
@@ -54,6 +83,10 @@
 
 	async function verifyCode(event) {
 		event.preventDefault();
+		if (!/^\d{6}$/.test(code)) {
+			error = 'Enter the six-digit code from your email.';
+			return;
+		}
 		isLoading = true;
 		message = '';
 		error = '';
@@ -109,9 +142,12 @@
 
 <svelte:head>
 	<title>{registry?.title ?? 'Shared Registry'} - Family List App</title>
+	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-{#if phase === 'email'}
+{#if isAcceptingInvite}
+	<span class="spinner-border" role="status" aria-label="Opening invitation"></span>
+{:else if phase === 'email'}
 	<section class="header-column">
 		<h1 class="headerText">Open a Shared Registry</h1>
 		<p>Enter your email and we’ll send you a verification code to view the registry.</p>
@@ -133,7 +169,16 @@
 		<form onsubmit={verifyCode} class="col-md-7">
 			<div class="mb-3">
 				<label class="form-label" for="verification-code">Verification code</label>
-				<input id="verification-code" class="form-control" type="text" inputmode="numeric" autocomplete="one-time-code" bind:value={code} required pattern="[0-9]{6}" maxlength="6" />
+				<input
+					id="verification-code"
+					class="form-control"
+					type="text"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					bind:value={code}
+					oninput={(event) => (code = event.currentTarget.value.replace(/\D/g, '').slice(0, 6))}
+					required
+				/>
 			</div>
 			<button class="btn btn-primary" type="submit" disabled={isLoading}>
 				{isLoading ? 'Verifying…' : 'Verify and view registry'}

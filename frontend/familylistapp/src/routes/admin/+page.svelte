@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { CreateEvent, GetEvents, UpdateEvent } from '$lib/api/events';
 	import { GetUsers } from '$lib/api/users';
+	import { parseEventDate } from '$lib/date';
 	import { requireAuth } from '$lib/auth';
 	import LoadingButton from '$lib/components/LoadingButton.svelte';
 
@@ -21,8 +22,13 @@
 	let editRecieving = $state([]);
 	let editLoading = $state(false);
 	let editMessage = $state(null);
+	let targetYear = $state(new Date().getFullYear() + 1);
+	let copyLoading = $state(false);
+	let copyMessage = $state(null);
 
 	let today = $derived(new Date().toISOString().split('T')[0]);
+	let sourceYear = $derived(Number(targetYear) - 1);
+	let sourceYearEvents = $derived(events.filter((event) => getEventDateParts(event.date)?.year === sourceYear));
 	let selectedEvent = $derived(events.find((e) => e.eventId === selectedEventId) ?? null);
 
 	onMount(async () => {
@@ -52,6 +58,16 @@
 		if (!dateValue) return '';
 		if (typeof dateValue === 'number') return new Date(dateValue).toLocaleDateString();
 		return `${dateValue}`;
+	}
+
+	function getEventDateParts(dateValue) {
+		const date = parseEventDate(dateValue);
+		if (!date) return null;
+		return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
+	}
+
+	function toDateKey(year, month, day) {
+		return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 	}
 
 	function toggleUser(list, userObj, checked) {
@@ -91,6 +107,81 @@
 		date = '';
 		giving = [];
 		recieving = [];
+		await loadEvents();
+	}
+
+	async function handleDuplicateYear() {
+		if (copyLoading || !Number.isInteger(Number(targetYear))) return;
+
+		const destinationYear = Number(targetYear);
+		if (destinationYear < 1000 || destinationYear > 9999) return;
+		const existingCopies = new Set(
+			events
+				.filter((event) => getEventDateParts(event.date)?.year === destinationYear)
+				.map((event) => {
+					const parts = getEventDateParts(event.date);
+					return `${toDateKey(parts.year, parts.month, parts.day)}|${event.name?.trim().toLowerCase()}`;
+				})
+		);
+		const copies = [];
+		let skippedLeapDays = 0;
+		let skippedExisting = 0;
+
+		for (const event of sourceYearEvents) {
+			const parts = getEventDateParts(event.date);
+			if (!parts) continue;
+			const destinationDate = new Date(destinationYear, parts.month, 0).getDate() < parts.day
+				? null
+				: toDateKey(destinationYear, parts.month, parts.day);
+			if (!destinationDate) {
+				skippedLeapDays += 1;
+				continue;
+			}
+
+			const key = `${destinationDate}|${event.name?.trim().toLowerCase()}`;
+			if (existingCopies.has(key)) {
+				skippedExisting += 1;
+				continue;
+			}
+
+			copies.push({
+				name: event.name,
+				date: destinationDate,
+				giving: event.giving ?? [],
+				recieving: event.recieving ?? [],
+				active: 'true'
+			});
+			existingCopies.add(key);
+		}
+
+		if (!copies.length) {
+			copyMessage = {
+				type: 'info',
+				text: `No events to copy from ${sourceYear}.${skippedExisting ? ` ${skippedExisting} already exist in ${destinationYear}.` : ''}${skippedLeapDays ? ` ${skippedLeapDays} leap-day event(s) cannot be placed in ${destinationYear}.` : ''}`
+			};
+			return;
+		}
+
+		if (!window.confirm(`Create ${copies.length} event(s) from ${sourceYear} in ${destinationYear}?`)) return;
+
+		copyLoading = true;
+		copyMessage = null;
+		let created = 0;
+		let failed = 0;
+		for (const event of copies) {
+			try {
+				const result = await CreateEvent(event);
+				if (result?.message?.eventId || result?.eventId) created += 1;
+				else failed += 1;
+			} catch {
+				failed += 1;
+			}
+		}
+		copyLoading = false;
+		copyMessage = {
+			type: failed ? 'danger' : 'success',
+			text: `Created ${created} of ${copies.length} event(s) in ${destinationYear}.${failed ? ` ${failed} could not be created.` : ''}${skippedExisting ? ` Skipped ${skippedExisting} existing event(s).` : ''}${skippedLeapDays ? ` Skipped ${skippedLeapDays} leap-day event(s).` : ''}`
+		};
 		await loadEvents();
 	}
 
@@ -210,6 +301,58 @@
 
 	<LoadingButton isloading={isLoading} variant="primary" type="submit">Create Event</LoadingButton>
 </form>
+
+<hr class="adminDivider" />
+
+<h2>Duplicate Last Year's Events</h2>
+<p class="text-muted">
+	Copy events from the calendar year before the selected year, keeping the same month and day and list assignments.
+</p>
+<div class="mb-3 row">
+	<label class="col-sm-2 col-form-label" for="duplicateYear">Destination year</label>
+	<div class="col-sm-4 col-md-3">
+		<input
+			id="duplicateYear"
+			class="form-control"
+			type="number"
+			min={new Date().getFullYear()}
+			max="9999"
+			step="1"
+			bind:value={targetYear}
+			disabled={copyLoading}
+		/>
+	</div>
+	<div class="col-sm-6 col-form-label">
+		{#if eventsLoading}
+			Loading events…
+		{:else}
+			{sourceYearEvents.length} event(s) found in {sourceYear}
+		{/if}
+	</div>
+</div>
+<LoadingButton
+	isloading={copyLoading}
+	variant="primary"
+	disabled={
+		eventsLoading ||
+		sourceYearEvents.length === 0 ||
+		!Number.isInteger(Number(targetYear)) ||
+		Number(targetYear) < new Date().getFullYear() ||
+		Number(targetYear) > 9999
+	}
+	onclick={handleDuplicateYear}
+>
+	Duplicate Events
+</LoadingButton>
+{#if copyMessage}
+	<div
+		class={`alert mt-3 ${copyMessage.type === 'success' ? 'alert-success' : copyMessage.type === 'danger' ? 'alert-danger' : 'alert-info'}`}
+		role="status"
+		aria-live="polite"
+	>
+		{copyMessage.text}
+	</div>
+{/if}
 
 <hr class="adminDivider" />
 
